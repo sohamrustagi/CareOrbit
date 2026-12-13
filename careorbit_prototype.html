@@ -1,0 +1,1515 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CareOrbit - Precision Health & Patient Journey Platform</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js for Recovery Trends -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        teal: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                            900: '#134e4a',
+                        },
+                        medical: {
+                            blue: '#2563eb',
+                            darkBg: '#0f172a',
+                            cardDark: '#1e293b'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.05);
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(100,100,100,0.2);
+            border-radius: 4px;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 0.8; }
+            50% { transform: scale(1.05); opacity: 0.4; }
+            100% { transform: scale(0.95); opacity: 0.8; }
+        }
+        .alarm-pulse {
+            animation: pulse-ring 1.5s infinite ease-in-out;
+        }
+
+        /* Floating Cloud Pop-up animation */
+        @keyframes cloudFloat {
+            0% { transform: translateY(12px) scale(0.92); opacity: 0; }
+            15% { transform: translateY(0) scale(1); opacity: 1; }
+            85% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-10px) scale(0.95); opacity: 0; }
+        }
+        .animate-cloud-popup {
+            animation: cloudFloat 8s ease-in-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-full transition-colors duration-200">
+
+    <div id="app" class="flex flex-col h-screen overflow-hidden relative">
+        
+        <!-- TOP NAVIGATION HEADER WITH DUAL PERSONA SWITCHER -->
+        <header class="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 px-4 md:px-6 py-3 flex items-center justify-between shrink-0 shadow-sm z-20">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-teal-500 to-blue-600 flex items-center justify-center text-white shadow-md shadow-teal-500/20">
+                    <i class="fa-solid fa-orbit text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight bg-gradient-to-r from-teal-600 to-blue-600 dark:from-teal-400 dark:to-blue-400 bg-clip-text text-transparent">CareOrbit</h1>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium hidden sm:block">Precision Health & Patient Journey Platform</p>
+                </div>
+            </div>
+
+            <!-- Header Controls: Mode Switcher, Dark Mode, Check-in -->
+            <div class="flex items-center space-x-2 sm:space-x-4">
+                
+                <!-- DUAL PERSONA SWITCHER -->
+                <div class="bg-slate-100 dark:bg-slate-700/80 p-1 rounded-xl flex items-center border border-slate-200 dark:border-slate-600">
+                    <button id="btn-mode-patient" onclick="setPerspective('patient')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 bg-white dark:bg-slate-800 text-teal-600 dark:text-teal-400 shadow-sm">
+                        <i class="fa-solid fa-user-injured text-xs"></i>
+                        <span class="hidden md:inline">Patient View</span>
+                    </button>
+                    <button id="btn-mode-doctor" onclick="setPerspective('doctor')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-teal-600 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-user-md text-xs"></i>
+                        <span class="hidden md:inline">Clinical Portal</span>
+                    </button>
+                </div>
+
+                <button onclick="toggleDarkMode()" class="p-2 text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition" title="Toggle Theme">
+                    <i id="theme-icon" class="fa-solid fa-moon text-lg"></i>
+                </button>
+
+                <!-- Daily Check-in Trigger Button (Patient Mode Only) -->
+                <button id="patientCheckInBtn" onclick="openCheckInModal()" class="flex items-center space-x-2 bg-gradient-to-r from-teal-500 to-teal-600 hover:from-teal-600 hover:to-teal-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-sm transition transform active:scale-95">
+                    <i class="fa-regular fa-face-smile text-sm"></i>
+                    <span class="hidden sm:inline">Daily Check-in</span>
+                </button>
+
+                <!-- Profile Info Header Widget -->
+                <div class="flex items-center space-x-2.5 pl-2 sm:pl-3 border-l border-slate-200 dark:border-slate-700" id="profileHeaderWidget">
+                    <div class="relative">
+                        <img id="avatarImage" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=120" class="w-9 h-9 rounded-full object-cover border-2 border-teal-500" alt="Avatar">
+                        <span class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 rounded-full ring-2 ring-white dark:ring-slate-800"></span>
+                    </div>
+                    <div class="hidden lg:block text-left">
+                        <div id="profileName" class="text-xs font-bold text-slate-800 dark:text-slate-200">Sarah Jenkins</div>
+                        <div id="profileRole" class="text-[10px] text-slate-500 dark:text-slate-400">Patient • ID #CO-89421</div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- MAIN LAYOUT SIDEBAR + CONTENT -->
+        <div class="flex flex-1 overflow-hidden">
+            
+            <!-- PATIENT SIDEBAR NAVIGATION -->
+            <aside id="patient-sidebar" class="w-64 bg-white dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700 flex flex-col justify-between shrink-0 hidden md:flex">
+                <div class="p-4 space-y-1.5">
+                    <p class="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">Patient Ecosystem</p>
+                    
+                    <button onclick="switchTab('tab-dashboard')" id="nav-tab-dashboard" class="nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl font-medium text-sm transition bg-teal-50 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300">
+                        <i class="fa-solid fa-chart-pie w-5 text-center text-base"></i>
+                        <span>Dashboard</span>
+                    </button>
+
+                    <button onclick="switchTab('tab-doctors')" id="nav-tab-doctors" class="nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl font-medium text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50 transition">
+                        <i class="fa-solid fa-user-doctor w-5 text-center text-base"></i>
+                        <span>Doctor Directory</span>
+                    </button>
+
+                    <button onclick="switchTab('tab-prescription')" id="nav-tab-prescription" class="nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl font-medium text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50 transition">
+                        <i class="fa-solid fa-file-prescription w-5 text-center text-base"></i>
+                        <span>Prescription AI</span>
+                    </button>
+
+                    <button onclick="switchTab('tab-careplan')" id="nav-tab-careplan" class="nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl font-medium text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50 transition">
+                        <i class="fa-solid fa-pills w-5 text-center text-base"></i>
+                        <span>Care & Medications</span>
+                    </button>
+
+                    <button onclick="switchTab('tab-ai-risk')" id="nav-tab-ai-risk" class="nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl font-medium text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50 transition">
+                        <i class="fa-solid fa-brain w-5 text-center text-base text-purple-500"></i>
+                        <span>AI Risk Insights</span>
+                    </button>
+                </div>
+
+                <!-- Emergency Alert Widget -->
+                <div class="p-4 m-3 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 rounded-2xl text-center">
+                    <i class="fa-solid fa-heart-pulse text-2xl text-red-500 mb-2 animate-bounce"></i>
+                    <p class="text-xs font-semibold text-red-800 dark:text-red-300">Need Immediate Help?</p>
+                    <p class="text-[11px] text-red-600 dark:text-red-400 mt-0.5 mb-2">Connect to emergency SOS triage</p>
+                    <button onclick="triggerEmergencySOS()" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-1.5 px-3 rounded-lg text-xs transition shadow">
+                        Emergency SOS
+                    </button>
+                </div>
+            </aside>
+
+            <!-- DOCTOR SIDEBAR NAVIGATION (STRICTLY NO PATIENT RECOVERY DASHBOARD) -->
+            <aside id="doctor-sidebar" class="w-64 bg-slate-900 border-r border-slate-800 flex flex-col justify-between shrink-0 hidden">
+                <div class="p-4 space-y-1.5 text-slate-300">
+                    <p class="px-3 text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">Clinical Portal</p>
+                    
+                    <button onclick="switchDoctorTab('doc-tab-queue')" id="doc-nav-queue" class="doc-nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl font-medium text-sm bg-teal-500/20 text-teal-300 border border-teal-500/30">
+                        <i class="fa-solid fa-clipboard-list w-5 text-center"></i>
+                        <span>Live Patient Queue</span>
+                    </button>
+
+                    <button onclick="switchDoctorTab('doc-tab-patient-records')" id="doc-nav-records" class="doc-nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl font-medium text-sm text-slate-300 hover:bg-slate-800 transition">
+                        <i class="fa-solid fa-folder-open w-5 text-center"></i>
+                        <span>Health Summary & Allergies</span>
+                    </button>
+
+                    <button onclick="switchDoctorTab('doc-tab-prescribe')" id="doc-nav-prescribe" class="doc-nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl font-medium text-sm text-slate-300 hover:bg-slate-800 transition">
+                        <i class="fa-solid fa-pen-to-square w-5 text-center"></i>
+                        <span>E-Prescription Writer</span>
+                    </button>
+                </div>
+
+                <div class="p-4 m-3 bg-slate-800/80 border border-slate-700 rounded-2xl text-slate-300 text-xs">
+                    <p class="font-bold text-teal-400 mb-1"><i class="fa-solid fa-user-doctor mr-1"></i> OPD Duty Active</p>
+                    <p class="text-[11px] text-slate-400">Cardiology Dept • Room 304</p>
+                </div>
+            </aside>
+
+            <!-- MAIN VIEW CONTAINER -->
+            <main class="flex-1 overflow-y-auto custom-scrollbar p-4 md:p-6 bg-slate-50 dark:bg-slate-900">
+                
+                <!-- PATIENT TAB 1: DASHBOARD OVERVIEW (STRICTLY PATIENT VIEW ONLY) -->
+                <div id="tab-dashboard" class="tab-content space-y-6">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                        <div>
+                            <h2 class="text-2xl font-bold text-slate-800 dark:text-slate-100">Patient Recovery Dashboard</h2>
+                            <p class="text-sm text-slate-500 dark:text-slate-400">Welcome back, Sarah. Here is your daily treatment & recovery outlook.</p>
+                        </div>
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 mr-2 animate-ping"></span> Live Monitoring Active
+                        </span>
+                    </div>
+
+                    <!-- Quick Metrics Cards -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Recovery Score</p>
+                                <p class="text-2xl font-bold text-teal-600 dark:text-teal-400 mt-1" id="dashRecoveryScore">84%</p>
+                                <p class="text-[11px] text-emerald-600 font-medium mt-1"><i class="fa-solid fa-arrow-up"></i> +5% from last week</p>
+                            </div>
+                            <div class="w-12 h-12 bg-teal-100 dark:bg-teal-900/40 rounded-xl flex items-center justify-center text-teal-600 dark:text-teal-400">
+                                <i class="fa-solid fa-notes-medical text-xl"></i>
+                            </div>
+                        </div>
+
+                        <!-- NEXT MEDICINE WITH MINS COUNTDOWN & AFTER MEAL CONTEXT -->
+                        <div class="bg-gradient-to-br from-amber-500 to-orange-600 text-white p-4 rounded-2xl shadow-md flex items-center justify-between relative overflow-hidden">
+                            <div>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-[10px] uppercase font-extrabold tracking-wider bg-black/20 px-2 py-0.5 rounded-full">Next Medicine</span>
+                                    <span class="w-2 h-2 rounded-full bg-yellow-300 animate-pulse"></span>
+                                </div>
+                                <p class="text-2xl font-black mt-1" id="dashNextMedTimer">In 34 mins</p>
+                                <p class="text-xs font-medium opacity-90 mt-0.5" id="dashNextMedDetails">Metoprolol 25mg • <strong>After Dinner</strong></p>
+                            </div>
+                            <div class="w-12 h-12 bg-white/20 backdrop-blur-md rounded-xl flex items-center justify-center text-white shrink-0">
+                                <i class="fa-solid fa-clock-rotate-left text-xl"></i>
+                            </div>
+                        </div>
+
+                        <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Next Consultation</p>
+                                <p class="text-base font-bold text-slate-800 dark:text-slate-200 mt-1">Today, 04:30 PM</p>
+                                <p class="text-[11px] text-teal-600 dark:text-teal-400 font-medium mt-1">Dr. Rajesh Sharma (OPD)</p>
+                            </div>
+                            <div class="w-12 h-12 bg-blue-100 dark:bg-blue-900/40 rounded-xl flex items-center justify-center text-blue-600 dark:text-blue-400">
+                                <i class="fa-solid fa-calendar-check text-xl"></i>
+                            </div>
+                        </div>
+
+                        <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">AI Risk Forecast</p>
+                                <p class="text-base font-bold text-emerald-600 dark:text-emerald-400 mt-1">Low Risk</p>
+                                <p class="text-[11px] text-slate-500 mt-1">Post-operative index stable</p>
+                            </div>
+                            <div class="w-12 h-12 bg-purple-100 dark:bg-purple-900/40 rounded-xl flex items-center justify-center text-purple-600 dark:text-purple-400">
+                                <i class="fa-solid fa-shield-virus text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recovery Trend & Quick Live Queue Tracking Grid -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Chart -->
+                        <div class="lg:col-span-2 bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
+                                    <i class="fa-solid fa-chart-line text-teal-600"></i> Recovery Progress Index (7 Days)
+                                </h3>
+                                <span class="text-xs text-slate-500">Based on daily check-ins</span>
+                            </div>
+                            <div class="h-64">
+                                <canvas id="recoveryChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Live Queue Ticket Widget -->
+                        <div class="bg-gradient-to-br from-slate-900 to-slate-800 text-white p-5 rounded-2xl shadow-lg border border-slate-700 flex flex-col justify-between">
+                            <div>
+                                <div class="flex justify-between items-center mb-3">
+                                    <span class="text-xs font-semibold px-2.5 py-1 bg-teal-500/20 text-teal-300 rounded-lg border border-teal-500/30">Live OPD Queue Tracker</span>
+                                    <span class="text-xs text-slate-400" id="userTokenDisplay">Your Token #A-24</span>
+                                </div>
+                                <h4 class="text-lg font-bold text-slate-100">Dr. Rajesh Sharma</h4>
+                                <p class="text-xs text-slate-400">Cardiology & Internal Medicine</p>
+
+                                <div class="my-5 p-4 bg-slate-800/80 rounded-xl border border-slate-700/60 text-center">
+                                    <p class="text-xs text-slate-400 uppercase tracking-wider mb-1">Currently Serving Token</p>
+                                    <p class="text-4xl font-extrabold text-teal-400" id="liveTokenDisplay">#A-21</p>
+                                    <div class="mt-3 flex items-center justify-center gap-2 text-xs text-slate-300">
+                                        <i class="fa-solid fa-users text-amber-400"></i>
+                                        <span id="queueAheadText"><strong>3 patients</strong> ahead (~15 mins wait)</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button onclick="switchTab('tab-doctors')" class="w-full bg-teal-500 hover:bg-teal-600 text-slate-900 font-bold py-2.5 rounded-xl text-xs transition shadow-lg shadow-teal-500/20">
+                                View Doctor Directory & Slots
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PATIENT TAB 2: DOCTOR DIRECTORY & APPOINTMENTS -->
+                <div id="tab-doctors" class="tab-content space-y-6 hidden">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div>
+                            <h2 class="text-2xl font-bold text-slate-800 dark:text-slate-100">Doctor Directory & Live OPD Status</h2>
+                            <p class="text-sm text-slate-500 dark:text-slate-400">Book instant OPD appointments, review surgery block timings & monitor live queues.</p>
+                        </div>
+                    </div>
+
+                    <!-- Filter Bar -->
+                    <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-wrap items-center justify-between gap-4">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <span class="text-xs font-semibold text-slate-500">Gender Filter:</span>
+                            <button onclick="filterDoctors('all')" class="doc-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-teal-600 text-white shadow-sm">All</button>
+                            <button onclick="filterDoctors('Male')" class="doc-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200">Male Doctors</button>
+                            <button onclick="filterDoctors('Female')" class="doc-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200">Female Doctors</button>
+                        </div>
+
+                        <div class="relative w-full md:w-64">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+                            <input type="text" id="doctorSearch" onkeyup="searchDoctors()" placeholder="Search by name or specialty..." class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500 dark:text-slate-200">
+                        </div>
+                    </div>
+
+                    <!-- Doctors Cards List -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="doctorsGrid">
+                        <!-- Doctors populated dynamically by JS -->
+                    </div>
+                </div>
+
+                <!-- PATIENT TAB 3: PRESCRIPTION SCANNER & DIGITAL RECORDS -->
+                <div id="tab-prescription" class="tab-content space-y-6 hidden">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div>
+                            <h2 class="text-2xl font-bold text-slate-800 dark:text-slate-100">Prescription AI Scanner & Health Records</h2>
+                            <p class="text-sm text-slate-500 dark:text-slate-400">Upload handwritten or printed prescriptions to automatically parse dosages and track records.</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- Upload Section -->
+                        <div class="lg:col-span-5 bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col justify-between">
+                            <div>
+                                <h3 class="font-bold text-slate-800 dark:text-slate-200 mb-2 flex items-center gap-2">
+                                    <i class="fa-solid fa-camera text-teal-600"></i> Optical Prescription Scanner
+                                </h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">CareOrbit AI automatically digitizes handwritten dosages, duration, and doctor instructions.</p>
+
+                                <div class="border-2 border-dashed border-teal-300 dark:border-teal-700/60 rounded-2xl p-6 text-center bg-teal-50/50 dark:bg-teal-950/20 hover:bg-teal-50 transition cursor-pointer relative" id="dropZone" onclick="triggerFileInput()">
+                                    <input type="file" id="prescriptionFileInput" class="hidden" accept="image/*" onchange="handlePrescriptionUpload(event)">
+                                    <div class="w-12 h-12 bg-teal-100 dark:bg-teal-900/50 text-teal-600 dark:text-teal-400 rounded-full flex items-center justify-center mx-auto mb-3">
+                                        <i class="fa-solid fa-cloud-arrow-up text-xl"></i>
+                                    </div>
+                                    <p class="text-xs font-semibold text-slate-700 dark:text-slate-300">Click to upload or drag & drop prescription image</p>
+                                    <p class="text-[10px] text-slate-400 mt-1">Supports JPG, PNG, PDF (Max 10MB)</p>
+                                </div>
+
+                                <!-- Scanning status indicator -->
+                                <div id="scanLoader" class="hidden mt-4 p-3 bg-teal-50 dark:bg-teal-950/40 rounded-xl border border-teal-200 dark:border-teal-800 flex items-center gap-3">
+                                    <i class="fa-solid fa-circle-notch fa-spin text-teal-600 text-lg"></i>
+                                    <div>
+                                        <p class="text-xs font-bold text-teal-800 dark:text-teal-300">AI Parsing Prescription...</p>
+                                        <p class="text-[10px] text-teal-600 dark:text-teal-400">Extracting medicine names, dosage frequencies, and precautions.</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-6 pt-4 border-t border-slate-100 dark:border-slate-700">
+                                <p class="text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">Sample Prescriptions:</p>
+                                <div class="flex gap-2">
+                                    <button onclick="simulateScan('cardiac')" class="text-xs bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 px-3 py-1.5 rounded-lg text-slate-700 dark:text-slate-300 transition">Cardiology Sample</button>
+                                    <button onclick="simulateScan('ortho')" class="text-xs bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 px-3 py-1.5 rounded-lg text-slate-700 dark:text-slate-300 transition">Orthopedic Sample</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Parsed Results & History Column -->
+                        <div class="lg:col-span-7 bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
+                            <h3 class="font-bold text-slate-800 dark:text-slate-200 mb-4 flex items-center justify-between">
+                                <span class="flex items-center gap-2"><i class="fa-solid fa-list-check text-teal-600"></i> Digitalized Health Record History</span>
+                                <span class="text-xs text-slate-400 font-normal">Auto-Synced</span>
+                            </h3>
+
+                            <div class="space-y-4 max-h-[460px] overflow-y-auto custom-scrollbar pr-1" id="prescriptionHistoryList">
+                                <!-- Dynamically added or parsed entries -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PATIENT TAB 4: CARE PLAN & DAILY MEDICINE MANAGEMENT -->
+                <div id="tab-careplan" class="tab-content space-y-6 hidden">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div>
+                            <h2 class="text-2xl font-bold text-slate-800 dark:text-slate-100">Care Plan & Daily Schedule</h2>
+                            <p class="text-sm text-slate-500 dark:text-slate-400">Exact minute countdowns, meal timings, alarms, exercise videos, and diet plans.</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Medicine Alarms & Schedule -->
+                        <div class="lg:col-span-2 space-y-6">
+                            
+                            <!-- Audio Visual Alarm Simulator Card with Exact Minutes & Meal Timing -->
+                            <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm relative overflow-hidden">
+                                <div class="flex items-center justify-between mb-4">
+                                    <h3 class="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
+                                        <i class="fa-solid fa-bell text-amber-500"></i> Medication Schedule & Meal Context
+                                    </h3>
+                                    <div class="flex items-center gap-2">
+                                        <button onclick="delayMedicationTimer(10)" class="text-xs bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-indigo-600 dark:text-indigo-400 font-bold px-2.5 py-1.5 rounded-xl transition hover:bg-indigo-100">
+                                            <i class="fa-solid fa-clock mr-1"></i> +10 Mins Alarm
+                                        </button>
+                                        <button onclick="triggerAlarmModal('Metoprolol 25mg')" class="text-xs bg-amber-500 hover:bg-amber-600 text-white font-bold px-3 py-1.5 rounded-xl transition">
+                                            Test Audio Alarm
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-10 h-10 rounded-lg bg-teal-100 text-teal-600 flex items-center justify-center font-bold">
+                                                <i class="fa-solid fa-capsules text-lg"></i>
+                                            </div>
+                                            <div>
+                                                <p class="text-xs font-bold text-slate-800 dark:text-slate-200">Atorvastatin 10mg</p>
+                                                <p class="text-[11px] font-semibold text-emerald-600">Taken • After Breakfast (08:30 AM)</p>
+                                            </div>
+                                        </div>
+                                        <span class="text-[10px] font-bold px-2 py-1 bg-emerald-100 text-emerald-800 rounded-md">Completed</span>
+                                    </div>
+
+                                    <div class="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/20 border-2 border-amber-400/80 flex items-center justify-between">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-10 h-10 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center font-bold">
+                                                <i class="fa-solid fa-tablets text-lg"></i>
+                                            </div>
+                                            <div>
+                                                <p class="text-xs font-bold text-slate-800 dark:text-slate-200">Metoprolol 25mg</p>
+                                                <p class="text-[11px] font-bold text-amber-700 dark:text-amber-400">
+                                                    Due in <span id="carePlanMinsTimer">34</span> mins • <span class="underline">After Dinner</span>
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <button onclick="triggerAlarmModal('Metoprolol 25mg')" class="text-xs font-bold px-2.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg shadow-sm">
+                                            Take Dose
+                                        </button>
+                                    </div>
+
+                                    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-10 h-10 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center font-bold">
+                                                <i class="fa-solid fa-pills text-lg"></i>
+                                            </div>
+                                            <div>
+                                                <p class="text-xs font-bold text-slate-800 dark:text-slate-200">Clopidogrel 75mg</p>
+                                                <p class="text-[11px] text-slate-500">Scheduled in 654 mins • <strong>After Lunch</strong> (Tomorrow)</p>
+                                            </div>
+                                        </div>
+                                        <span class="text-[10px] font-semibold text-slate-400">Scheduled</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Doctor-Recommended Exercise Videos -->
+                            <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
+                                <h3 class="font-bold text-slate-800 dark:text-slate-200 mb-2 flex items-center gap-2">
+                                    <i class="fa-brands fa-youtube text-red-500 text-lg"></i> Doctor Recommended Video Exercises
+                                </h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Tailored physical rehab exercises prescribed based on reported recovery symptoms.</p>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div class="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-900 text-white">
+                                        <div class="relative aspect-video bg-slate-800 flex items-center justify-center">
+                                            <iframe class="w-full h-full" src="https://www.youtube-nocookie.com/embed/inpok4MKVLM" title="Post Surgery Rehab" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                                        </div>
+                                        <div class="p-3">
+                                            <p class="text-xs font-bold text-slate-100">Low-Impact Cardiac Rehabilitation Exercises</p>
+                                            <p class="text-[10px] text-slate-400 mt-0.5">Prescribed by Dr. Rajesh Sharma • 10 Mins Daily</p>
+                                        </div>
+                                    </div>
+
+                                    <div class="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-900 text-white">
+                                        <div class="relative aspect-video bg-slate-800 flex items-center justify-center">
+                                            <iframe class="w-full h-full" src="https://www.youtube-nocookie.com/embed/4BOTvaA892k" title="Gentle Breathing" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                                        </div>
+                                        <div class="p-3">
+                                            <p class="text-xs font-bold text-slate-100">Post-Op Deep Breathing & Mobility Routine</p>
+                                            <p class="text-[10px] text-slate-400 mt-0.5">Recommended for thoracic expansion • Morning</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Doctor Approved Diet Plan -->
+                        <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col justify-between">
+                            <div>
+                                <h3 class="font-bold text-slate-800 dark:text-slate-200 mb-1 flex items-center gap-2">
+                                    <i class="fa-solid fa-utensils text-emerald-500"></i> Clinical Nutrition & Diet Plan
+                                </h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Doctor-approved dietary guidelines for rapid tissue recovery.</p>
+
+                                <div class="space-y-3">
+                                    <div class="p-3 bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/50 rounded-xl">
+                                        <div class="flex justify-between items-center mb-1">
+                                            <span class="text-xs font-bold text-emerald-800 dark:text-emerald-300">Breakfast (08:30 AM)</span>
+                                            <span class="text-[10px] bg-emerald-200 dark:bg-emerald-800 text-emerald-800 dark:text-emerald-100 font-bold px-2 py-0.5 rounded">High Fiber</span>
+                                        </div>
+                                        <p class="text-xs text-slate-600 dark:text-slate-300">Oatmeal with chia seeds, 1 boiled egg white, papaya slices.</p>
+                                    </div>
+
+                                    <div class="p-3 bg-teal-50/60 dark:bg-teal-950/20 border border-teal-200 dark:border-teal-900/50 rounded-xl">
+                                        <div class="flex justify-between items-center mb-1">
+                                            <span class="text-xs font-bold text-teal-800 dark:text-teal-300">Lunch (01:30 PM)</span>
+                                            <span class="text-[10px] bg-teal-200 dark:bg-teal-800 text-teal-800 dark:text-teal-100 font-bold px-2 py-0.5 rounded">Low Sodium</span>
+                                        </div>
+                                        <p class="text-xs text-slate-600 dark:text-slate-300">Steamed brown rice, grilled fish or lentil soup (dal), spinach salad.</p>
+                                    </div>
+
+                                    <div class="p-3 bg-blue-50/60 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900/50 rounded-xl">
+                                        <div class="flex justify-between items-center mb-1">
+                                            <span class="text-xs font-bold text-blue-800 dark:text-blue-300">Dinner (08:00 PM)</span>
+                                            <span class="text-[10px] bg-blue-200 dark:bg-blue-800 text-blue-800 dark:text-blue-100 font-bold px-2 py-0.5 rounded">Light Protein</span>
+                                        </div>
+                                        <p class="text-xs text-slate-600 dark:text-slate-300">Clear vegetable broth with paneer cubes or steamed chicken breast.</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700 text-center">
+                                <p class="text-[11px] text-slate-500"><i class="fa-solid fa-circle-check text-emerald-500"></i> Hydration Target: 2.5 Liters / Day</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PATIENT TAB 5: AI RISK PREDICTION & SMART FOLLOW-UPS -->
+                <div id="tab-ai-risk" class="tab-content space-y-6 hidden">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div>
+                            <h2 class="text-2xl font-bold text-slate-800 dark:text-slate-100">AI Risk Prediction & Smart Follow-ups</h2>
+                            <p class="text-sm text-slate-500 dark:text-slate-400">Predictive neural analysis evaluating recovery trajectory and automated check-up scheduling.</p>
+                        </div>
+                    </div>
+
+                    <!-- Risk Overview Card -->
+                    <div class="bg-gradient-to-r from-purple-900 via-indigo-900 to-slate-900 text-white p-6 rounded-2xl shadow-lg border border-purple-800/50 relative overflow-hidden">
+                        <div class="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+                            <div class="md:col-span-2">
+                                <span class="text-xs font-bold tracking-wider uppercase bg-purple-500/30 text-purple-200 px-3 py-1 rounded-full border border-purple-400/30">
+                                    CareOrbit Neural Predictor v3.2
+                                </span>
+                                <h3 class="text-xl font-bold mt-2">Post-Surgical Risk Assessment: <span class="text-emerald-400">Low (12% Relapse Risk)</span></h3>
+                                <p class="text-xs text-purple-200 mt-2 leading-relaxed">
+                                    Based on your last 7 daily check-ins, blood pressure logs, and surgical history, your cardiac strain index is stable. Potential risk factors for blood pressure fluctuations remain low.
+                                </p>
+                            </div>
+
+                            <div class="bg-white/10 backdrop-blur-md p-4 rounded-xl border border-white/10 text-center">
+                                <p class="text-xs text-slate-300">Auto-Scheduled Follow-up</p>
+                                <p class="text-lg font-bold text-teal-300 mt-1">14 Nov 2026</p>
+                                <p class="text-[11px] text-slate-300">Dr. Rajesh Sharma (Cardiology)</p>
+                                <button onclick="confirmFollowup()" class="mt-3 w-full bg-teal-500 hover:bg-teal-400 text-slate-900 font-bold py-1.5 px-3 rounded-lg text-xs transition">
+                                    Confirm Slot
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Personalized Future Precautions -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
+                            <div class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 flex items-center justify-center mb-3">
+                                <i class="fa-solid fa-heart-circle-bolt text-lg"></i>
+                            </div>
+                            <h4 class="font-bold text-slate-800 dark:text-slate-200 text-sm">Heart Rate Monitoring</h4>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
+                                Avoid intense cardiovascular exertion for the next 12 days. Keep resting HR below 85 BPM.
+                            </p>
+                        </div>
+
+                        <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
+                            <div class="w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/40 text-blue-600 flex items-center justify-center mb-3">
+                                <i class="fa-solid fa-bottle-water text-lg"></i>
+                            </div>
+                            <h4 class="font-bold text-slate-800 dark:text-slate-200 text-sm">Fluid & Electrolyte Balance</h4>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
+                                Sodium intake should not exceed 1.5g per day to prevent fluid retention around incision site.
+                            </p>
+                        </div>
+
+                        <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 flex items-center justify-center mb-3">
+                                <i class="fa-solid fa-person-walking text-lg"></i>
+                            </div>
+                            <h4 class="font-bold text-slate-800 dark:text-slate-200 text-sm">Light Mobility Goal</h4>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
+                                Maintain 2,500 daily steps divided into short 10-minute walks to prevent deep vein thrombosis.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CLINICAL PORTAL TAB 1: LIVE QUEUE CONTROL -->
+                <div id="doc-tab-queue" class="doc-tab-content space-y-6 hidden">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h2 class="text-2xl font-bold text-slate-800 dark:text-slate-100">Clinical OPD Live Queue Console</h2>
+                            <p class="text-sm text-slate-500">Call next patient token, manage waiting line, and view real-time patient check-ins.</p>
+                        </div>
+                        <span class="px-3 py-1 bg-emerald-100 text-emerald-800 font-bold text-xs rounded-full">OPD Active: Room 304</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Current Token Calling Panel -->
+                        <div class="bg-slate-900 text-white p-6 rounded-2xl border border-slate-800 flex flex-col justify-between">
+                            <div>
+                                <p class="text-xs text-slate-400 uppercase tracking-widest font-bold">Now Serving Token</p>
+                                <p id="docCurrentToken" class="text-5xl font-extrabold text-teal-400 my-4">#A-21</p>
+                                <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700/60 mb-4">
+                                    <p class="text-xs font-bold text-slate-200">Patient in Room:</p>
+                                    <p class="text-sm text-teal-300 font-semibold" id="docCurrentPatientName">Amit Kumar (34M)</p>
+                                    <p class="text-[11px] text-slate-400">Chief Complaint: Routine Follow-up</p>
+                                </div>
+                            </div>
+
+                            <button onclick="advanceDoctorQueue()" class="w-full bg-teal-500 hover:bg-teal-400 text-slate-900 font-bold py-3 rounded-xl text-sm transition shadow-lg shadow-teal-500/20">
+                                <i class="fa-solid fa-bell mr-2"></i> Call Next Patient (#A-22)
+                            </button>
+                        </div>
+
+                        <!-- Waiting Line Queue -->
+                        <div class="lg:col-span-2 bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
+                            <h3 class="font-bold text-slate-800 dark:text-slate-200 mb-4 flex items-center justify-between">
+                                <span>Upcoming Tokens in Queue</span>
+                                <span class="text-xs text-slate-400">4 Patients Waiting</span>
+                            </h3>
+
+                            <div class="space-y-3">
+                                <div class="p-3.5 rounded-xl border border-teal-200 bg-teal-50/40 dark:bg-teal-950/20 flex items-center justify-between">
+                                    <div class="flex items-center gap-3">
+                                        <span class="font-bold text-teal-600 bg-teal-100 px-2.5 py-1 rounded-lg text-sm">#A-22</span>
+                                        <div>
+                                            <p class="text-xs font-bold text-slate-800 dark:text-slate-200">Priya Sharma (29F)</p>
+                                            <p class="text-[10px] text-slate-500">Post-Op Wound Inspection</p>
+                                        </div>
+                                    </div>
+                                    <span class="text-xs font-semibold text-teal-600">Next Up</span>
+                                </div>
+
+                                <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                                    <div class="flex items-center gap-3">
+                                        <span class="font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-700 px-2.5 py-1 rounded-lg text-sm">#A-23</span>
+                                        <div>
+                                            <p class="text-xs font-bold text-slate-800 dark:text-slate-200">Rohan Verma (45M)</p>
+                                            <p class="text-[10px] text-slate-500">ECG Evaluation</p>
+                                        </div>
+                                    </div>
+                                    <span class="text-xs text-slate-400">~10 mins</span>
+                                </div>
+
+                                <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                                    <div class="flex items-center gap-3">
+                                        <span class="font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-700 px-2.5 py-1 rounded-lg text-sm">#A-24</span>
+                                        <div>
+                                            <p class="text-xs font-bold text-slate-800 dark:text-slate-200">Sarah Jenkins (32F)</p>
+                                            <p class="text-[10px] text-slate-500">Post-Angioplasty Recovery Check</p>
+                                        </div>
+                                    </div>
+                                    <span class="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">Check-in Logged</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CLINICAL PORTAL TAB 2: STRICTLY DEDICATED PATIENT OVERALL HEALTH SUMMARY & ALLERGIES -->
+                <div id="doc-tab-patient-records" class="doc-tab-content space-y-6 hidden">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-2xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                                <i class="fa-solid fa-notes-medical text-teal-600"></i> Patient Overall Health Summary & Allergies
+                            </h2>
+                            <p class="text-sm text-slate-500 dark:text-slate-400">Strict clinical overview of patient baseline, contraindications, severe allergies, and recent progress logs.</p>
+                        </div>
+                        <span class="px-3 py-1 bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300 border border-red-300 dark:border-red-800 text-xs font-extrabold rounded-full flex items-center gap-1.5">
+                            <i class="fa-solid fa-triangle-exclamation"></i> Allergies On Record
+                        </span>
+                    </div>
+
+                    <!-- STRICT ALLERGIES BANNER & SUMMARY CARDS GRID -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        
+                        <!-- HIGH VISIBILITY SEVERE ALLERGIES BOX -->
+                        <div class="lg:col-span-5 bg-gradient-to-br from-red-50 to-orange-50 dark:from-red-950/40 dark:to-slate-800 p-5 rounded-2xl border-2 border-red-300 dark:border-red-800/80 shadow-md">
+                            <div class="flex items-center justify-between pb-3 border-b border-red-200 dark:border-red-800/50 mb-3">
+                                <h3 class="font-extrabold text-red-800 dark:text-red-300 text-sm flex items-center gap-2">
+                                    <i class="fa-solid fa-shield-halved text-base text-red-600 animate-pulse"></i> PATIENT KNOWN ALLERGIES
+                                </h3>
+                                <span class="text-[10px] font-bold uppercase bg-red-600 text-white px-2 py-0.5 rounded">High Risk</span>
+                            </div>
+
+                            <div class="space-y-3">
+                                <div class="p-3 bg-white dark:bg-slate-900 rounded-xl border border-red-200 dark:border-red-900/60 shadow-sm flex items-start gap-3">
+                                    <div class="w-8 h-8 rounded-lg bg-red-100 text-red-600 flex items-center justify-center font-bold text-sm shrink-0">
+                                        <i class="fa-solid fa-pills"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs font-black text-slate-800 dark:text-slate-100">Penicillin & Amoxicillin</p>
+                                        <p class="text-[11px] text-red-600 dark:text-red-400 font-semibold mt-0.5">Reaction: Anaphylaxis & Severe Rash</p>
+                                        <p class="text-[10px] text-slate-400 mt-0.5">Do NOT prescribe Beta-Lactam antibiotics.</p>
+                                    </div>
+                                </div>
+
+                                <div class="p-3 bg-white dark:bg-slate-900 rounded-xl border border-orange-200 dark:border-orange-900/60 shadow-sm flex items-start gap-3">
+                                    <div class="w-8 h-8 rounded-lg bg-orange-100 text-orange-600 flex items-center justify-center font-bold text-sm shrink-0">
+                                        <i class="fa-solid fa-capsules"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs font-black text-slate-800 dark:text-slate-100">NSAIDs (Aspirin Sensitivity)</p>
+                                        <p class="text-[11px] text-orange-600 dark:text-orange-400 font-semibold mt-0.5">Reaction: Gastric Distress & Bronchospasm</p>
+                                        <p class="text-[10px] text-slate-400 mt-0.5">Use Acetaminophen with caution for pain relief.</p>
+                                    </div>
+                                </div>
+
+                                <div class="p-3 bg-white dark:bg-slate-900 rounded-xl border border-amber-200 dark:border-amber-900/60 shadow-sm flex items-start gap-3">
+                                    <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center font-bold text-sm shrink-0">
+                                        <i class="fa-solid fa-wheat-awn"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs font-black text-slate-800 dark:text-slate-100">Peanuts & Tree Nuts</p>
+                                        <p class="text-[11px] text-amber-600 dark:text-amber-400 font-semibold mt-0.5">Reaction: Urticaria & Facial Swelling</p>
+                                        <p class="text-[10px] text-slate-400 mt-0.5">Strict dietary exclusion verified in hospital diet system.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- OVERALL HEALTH SUMMARY DETAILS COLUMN -->
+                        <div class="lg:col-span-7 space-y-4">
+                            <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
+                                <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-700 mb-3">
+                                    <div class="flex items-center gap-3">
+                                        <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=120" class="w-12 h-12 rounded-full object-cover border-2 border-teal-500" alt="Sarah">
+                                        <div>
+                                            <h3 class="font-bold text-slate-800 dark:text-slate-100 text-base">Sarah Jenkins (ID: #CO-89421)</h3>
+                                            <p class="text-xs text-slate-500">32 Yrs • Female • Blood Group: A+ • Weight: 62 kg</p>
+                                        </div>
+                                    </div>
+                                    <span class="text-xs bg-teal-100 text-teal-800 font-bold px-3 py-1 rounded-full">Phase 1 Post-Op</span>
+                                </div>
+
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center my-3">
+                                    <div class="p-2.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
+                                        <p class="text-[10px] text-slate-400 font-semibold uppercase">Blood Pressure</p>
+                                        <p class="text-sm font-extrabold text-teal-600 dark:text-teal-400 mt-0.5">122/80 mmHg</p>
+                                    </div>
+                                    <div class="p-2.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
+                                        <p class="text-[10px] text-slate-400 font-semibold uppercase">Resting HR</p>
+                                        <p class="text-sm font-extrabold text-slate-800 dark:text-slate-200 mt-0.5">72 BPM</p>
+                                    </div>
+                                    <div class="p-2.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
+                                        <p class="text-[10px] text-slate-400 font-semibold uppercase">SpO2 Level</p>
+                                        <p class="text-sm font-extrabold text-emerald-600 mt-0.5">99%</p>
+                                    </div>
+                                    <div class="p-2.5 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700">
+                                        <p class="text-[10px] text-slate-400 font-semibold uppercase">Recovery Index</p>
+                                        <p class="text-sm font-extrabold text-purple-600 dark:text-purple-400 mt-0.5">84%</p>
+                                    </div>
+                                </div>
+
+                                <div class="space-y-2 mt-4 pt-3 border-t border-slate-100 dark:border-slate-700/60">
+                                    <h4 class="font-bold text-xs text-slate-700 dark:text-slate-300 uppercase tracking-wider">Clinical Summary Highlights</h4>
+                                    <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                                        Patient underwent successful Percutaneous Coronary Intervention (PCI) 10 days ago. Incision site clean with no inflammation. Left ventricular ejection fraction stable at 58%. Daily self check-ins show steady pain reduction.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Patient Self Check-in Feedback -->
+                            <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm flex items-center justify-between">
+                                <div>
+                                    <h4 class="font-bold text-xs text-slate-700 dark:text-slate-300 uppercase tracking-wider">Latest Check-in Self Feedback</h4>
+                                    <p class="text-sm font-bold text-emerald-600 mt-1" id="docLatestCheckIn">"Much Better - Pain decreased significantly"</p>
+                                    <p class="text-[10px] text-slate-400 mt-0.5">Logged today at 09:15 AM via CareOrbit Patient App</p>
+                                </div>
+                                <span class="px-3 py-1.5 bg-emerald-50 text-emerald-700 font-bold text-xs rounded-xl border border-emerald-200">
+                                    <i class="fa-solid fa-check mr-1"></i> Verified
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CLINICAL PORTAL TAB 3: ELECTRONIC PRESCRIPTION WRITER -->
+                <div id="doc-tab-prescribe" class="doc-tab-content space-y-6 hidden">
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-800 dark:text-slate-100">Electronic Prescription Writer</h2>
+                        <p class="text-sm text-slate-500">Issue digital prescriptions with instant patient app sync & allergy validation.</p>
+                    </div>
+
+                    <!-- Safety Warning Banner -->
+                    <div class="p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 rounded-xl flex items-center justify-between text-xs text-amber-800 dark:text-amber-300">
+                        <span><i class="fa-solid fa-triangle-exclamation mr-1.5 text-amber-600"></i> Safety System Active: Auto-checks against recorded Penicillin & Aspirin allergies.</span>
+                        <span class="font-bold">Patient: Sarah Jenkins</span>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Select Patient</label>
+                            <input type="text" value="Sarah Jenkins (#CO-89421) • Allergies: Penicillin, Aspirin" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200" readonly>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Diagnosis & Clinical Notes</label>
+                            <input type="text" id="newRxDiagnosis" value="Post-Angioplasty Follow-up - Recovery Normal" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Prescribe Medicine Name & Dosage</label>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                <input type="text" id="newMedName" placeholder="e.g., Clopidogrel 75mg" class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200">
+                                <input type="text" id="newMedFreq" placeholder="e.g., 1 Tablet Daily (After Lunch)" class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200">
+                                <input type="text" id="newMedDuration" placeholder="e.g., 14 Days" class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200">
+                            </div>
+                        </div>
+
+                        <button onclick="issueDoctorPrescription()" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-2.5 px-6 rounded-xl text-xs transition shadow-md">
+                            <i class="fa-solid fa-paper-plane mr-2"></i> Issue & Sync Digital Prescription
+                        </button>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+
+        <!-- HEALTH FACT POPUP IN THE CLOUD / BUBBLE OVERLAY -->
+        <div id="cloudFactContainer" class="fixed top-20 right-6 z-50 pointer-events-none hidden max-w-sm">
+            <div id="cloudFactBox" class="bg-gradient-to-r from-cyan-500 via-teal-500 to-blue-600 text-white p-4 rounded-3xl shadow-2xl border-2 border-white/40 backdrop-blur-md relative pointer-events-auto">
+                <button onclick="dismissCloudFact()" class="absolute top-2.5 right-3 text-white/80 hover:text-white text-xs">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+                <div class="flex items-start space-x-3">
+                    <div class="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center text-white shrink-0 text-lg">
+                        <i id="cloudFactIcon" class="fa-solid fa-cloud-sun"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-1.5 mb-1">
+                            <span class="text-[10px] font-extrabold uppercase bg-black/20 px-2 py-0.5 rounded-full tracking-wider">Health Fact Cloud</span>
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-ping"></span>
+                        </div>
+                        <p id="cloudFactText" class="text-xs font-semibold leading-relaxed">
+                            "Drinking a cup of caffeinated coffee can reduce feelings of depression and boost morning mood."
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI CHATBOT ASSISTANT FLOATING WIDGET -->
+        <div id="aiChatDrawer" class="fixed bottom-20 right-5 w-80 sm:w-96 bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-2xl z-40 flex flex-col overflow-hidden transition-all duration-300 transform translate-y-4 opacity-0 pointer-events-none hidden" style="height: 490px;">
+            
+            <!-- Chatbot Header -->
+            <div class="bg-gradient-to-r from-teal-600 to-blue-600 text-white p-4 flex items-center justify-between shrink-0">
+                <div class="flex items-center space-x-2.5">
+                    <div class="w-8 h-8 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center text-white">
+                        <i class="fa-solid fa-robot text-sm"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-xs tracking-wide">Orbit AI Health Assistant</h3>
+                        <p class="text-[10px] text-teal-100">24/7 Patient Education & Alarms</p>
+                    </div>
+                </div>
+                <button onclick="toggleAiChat()" class="text-white/80 hover:text-white text-base">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Chatbot Message Stream -->
+            <div id="chatMessages" class="flex-1 p-4 overflow-y-auto custom-scrollbar space-y-3 bg-slate-50 dark:bg-slate-900/50">
+                <div class="flex items-start space-x-2">
+                    <div class="w-6 h-6 rounded-full bg-teal-600 text-white flex items-center justify-center text-[10px] shrink-0 mt-0.5">
+                        <i class="fa-solid fa-robot"></i>
+                    </div>
+                    <div class="bg-white dark:bg-slate-800 p-3 rounded-2xl rounded-tl-none border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 shadow-sm max-w-[85%] leading-relaxed">
+                        Hello Sarah! I'm your Orbit AI Assistant. Ask me anything about your recovery, diet, symptoms, or ask me to <strong>snooze/delay your alarm by 10 minutes</strong>!
+                    </div>
+                </div>
+            </div>
+
+            <!-- Predefined Prompt Chips -->
+            <div class="p-2.5 bg-slate-100 dark:bg-slate-800/80 border-t border-slate-200 dark:border-slate-700 flex gap-1.5 overflow-x-auto custom-scrollbar shrink-0">
+                <button onclick="sendQuickPrompt('Set alarm 10 mins later')" class="text-[10px] font-bold bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 hover:border-amber-500 text-amber-700 dark:text-amber-300 px-2.5 py-1 rounded-full whitespace-nowrap transition">
+                    ⏰ Delay Alarm +10 Mins
+                </button>
+                <button onclick="triggerCloudFactPopup()" class="text-[10px] font-semibold bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 hover:border-teal-500 text-slate-700 dark:text-slate-300 px-2.5 py-1 rounded-full whitespace-nowrap transition">
+                    💡 Random Health Fact
+                </button>
+                <button onclick="sendQuickPrompt('When is my next medicine?')" class="text-[10px] font-semibold bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 hover:border-teal-500 text-slate-700 dark:text-slate-300 px-2.5 py-1 rounded-full whitespace-nowrap transition">
+                    ⏱️ Next medicine?
+                </button>
+            </div>
+
+            <!-- Chat Input Area -->
+            <div class="p-3 bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 flex items-center gap-2 shrink-0">
+                <input type="text" id="chatInput" onkeydown="handleChatKey(event)" placeholder="Ask queries or say 'snooze alarm 10 mins'..." class="flex-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-teal-500">
+                <button onclick="sendChatMessage()" class="w-9 h-9 bg-teal-600 hover:bg-teal-700 text-white rounded-xl flex items-center justify-center transition shadow-md shrink-0">
+                    <i class="fa-solid fa-paper-plane text-xs"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- FLOATING CHATBOT TOGGLE BUTTON -->
+        <button onclick="toggleAiChat()" class="fixed bottom-5 right-5 w-14 h-14 bg-gradient-to-tr from-teal-500 to-blue-600 hover:from-teal-600 hover:to-blue-700 text-white rounded-2xl shadow-xl flex items-center justify-center text-xl transition transform hover:scale-105 active:scale-95 z-40 group">
+            <i class="fa-solid fa-comments group-hover:rotate-12 transition"></i>
+            <span class="absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full border-2 border-white dark:border-slate-900"></span>
+        </button>
+
+    </div>
+
+    <!-- MODAL 1: DAILY CHECK-IN RECOVERY TRACKER MODAL -->
+    <div id="checkInModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white dark:bg-slate-800 rounded-3xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-700 shadow-2xl relative">
+            <button onclick="closeCheckInModal()" class="absolute right-4 top-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+
+            <div class="text-center mb-5">
+                <div class="w-12 h-12 bg-teal-100 dark:bg-teal-900/50 text-teal-600 dark:text-teal-400 rounded-2xl flex items-center justify-center mx-auto mb-2">
+                    <i class="fa-solid fa-notes-medical text-xl"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-800 dark:text-slate-100">Daily Health Check-in</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">How are you feeling today compared to yesterday?</p>
+            </div>
+
+            <div class="space-y-3 mb-6">
+                <button onclick="submitCheckIn('Much better', 'green')" class="w-full flex items-center justify-between p-3.5 rounded-xl border-2 border-emerald-200 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/20 hover:border-emerald-500 transition text-left">
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl">😊</span>
+                        <div>
+                            <p class="text-xs font-bold text-emerald-900 dark:text-emerald-200">Much Better</p>
+                            <p class="text-[10px] text-emerald-700 dark:text-emerald-400">Pain significantly decreased, high energy</p>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-emerald-500 text-xs"></i>
+                </button>
+
+                <button onclick="submitCheckIn('Slightly better', 'teal')" class="w-full flex items-center justify-between p-3.5 rounded-xl border-2 border-teal-200 dark:border-teal-800 bg-teal-50/50 dark:bg-teal-950/20 hover:border-teal-500 transition text-left">
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl">🙂</span>
+                        <div>
+                            <p class="text-xs font-bold text-teal-900 dark:text-teal-200">Slightly Better</p>
+                            <p class="text-[10px] text-teal-700 dark:text-teal-400">Gradual improvement, manageable discomfort</p>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-teal-500 text-xs"></i>
+                </button>
+
+                <button onclick="submitCheckIn('Same as before', 'slate')" class="w-full flex items-center justify-between p-3.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50 hover:border-slate-400 transition text-left">
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl">😐</span>
+                        <div>
+                            <p class="text-xs font-bold text-slate-800 dark:text-slate-200">Same as Before</p>
+                            <p class="text-[10px] text-slate-500">No noticeable change in symptoms</p>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-slate-400 text-xs"></i>
+                </button>
+
+                <button onclick="submitCheckIn('Worse', 'red')" class="w-full flex items-center justify-between p-3.5 rounded-xl border-2 border-red-200 dark:border-red-900/50 bg-red-50/50 dark:bg-red-950/20 hover:border-red-500 transition text-left">
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl">😟</span>
+                        <div>
+                            <p class="text-xs font-bold text-red-900 dark:text-red-300">Worse</p>
+                            <p class="text-[10px] text-red-600 dark:text-red-400">Increased pain, fever, or dizziness</p>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-red-500 text-xs"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: MEDICATION ALARM & AUDIO SIMULATION MODAL -->
+    <div id="alarmModal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white dark:bg-slate-800 rounded-3xl max-w-sm w-full p-6 text-center border-2 border-amber-400 shadow-2xl relative">
+            <div class="w-16 h-16 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto mb-3 alarm-pulse text-2xl">
+                <i class="fa-solid fa-bell"></i>
+            </div>
+            <h3 class="text-lg font-extrabold text-slate-800 dark:text-slate-100">Medication Reminder Alert</h3>
+            <p class="text-sm font-bold text-amber-600 dark:text-amber-400 mt-1" id="alarmMedName">Metoprolol 25mg</p>
+            <p class="text-xs text-slate-500 mt-1">Scheduled Dosage: 1 Tablet • <strong>After Dinner</strong></p>
+
+            <div class="mt-6 flex flex-col gap-2">
+                <button onclick="confirmDoseTaken()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs transition shadow-md">
+                    <i class="fa-solid fa-check mr-1.5"></i> Mark Dose as Taken
+                </button>
+                <button onclick="delayMedicationTimer(10); closeAlarmModal();" class="w-full bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold py-2 rounded-xl text-xs hover:bg-slate-200 transition">
+                    <i class="fa-solid fa-clock mr-1.5"></i> Snooze 10 Minutes
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT APP STATE & FUNCTIONALITY -->
+    <script>
+        // CORE APPLICATION STATE
+        let appState = {
+            perspective: 'patient', // 'patient' or 'doctor'
+            currentTab: 'tab-dashboard',
+            currentDoctorTab: 'doc-tab-queue',
+            nextMedMins: 34,
+            currentQueueToken: 21,
+            userToken: 24,
+            prescriptions: [
+                { id: 101, doctor: "Dr. Rajesh Sharma", date: "Today", med: "Metoprolol 25mg", freq: "After Dinner", status: "Active" },
+                { id: 102, doctor: "Dr. Rajesh Sharma", date: "Yesterday", med: "Atorvastatin 10mg", freq: "After Breakfast", status: "Active" }
+            ],
+            doctors: [
+                { id: 1, name: "Dr. Rajesh Sharma", gender: "Male", specialty: "Cardiology", opd: "09:00 AM - 01:00 PM", surgery: "02:00 PM - 05:00 PM", token: "A-21", image: "https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&q=80&w=120" },
+                { id: 2, name: "Dr. Ananya Roy", gender: "Female", specialty: "Orthopedics", opd: "10:00 AM - 02:00 PM", surgery: "03:00 PM - 06:00 PM", token: "B-14", image: "https://images.unsplash.com/photo-1594824813566-78a933748f32?auto=format&fit=crop&q=80&w=120" },
+                { id: 3, name: "Dr. Vikram Seth", gender: "Male", specialty: "Neurology", opd: "11:00 AM - 03:00 PM", surgery: "04:00 PM - 07:00 PM", token: "C-08", image: "https://images.unsplash.com/photo-1537368910025-700350fe46c7?auto=format&fit=crop&q=80&w=120" }
+            ]
+        };
+
+        // RANDOM HEALTH FACTS DATABASE
+        const healthFactsList = [
+            { icon: "fa-mug-hot", fact: "Drinking a cup of caffeinated coffee can reduce feelings of depression and boost morning alertness." },
+            { icon: "fa-dog", fact: "Owning a pet can lower your blood pressure and reduce risk of cardiovascular disease." },
+            { icon: "fa-bed", fact: "Getting 7-8 hours of quality sleep helps your body repair tissues and strengthens immune memory." },
+            { icon: "fa-glass-water", fact: "Drinking water before meals can improve digestive enzyme function and metabolic efficiency." },
+            { icon: "fa-person-walking", fact: "A short 10-minute walk after meals helps regulate postprandial blood glucose spikes." },
+            { icon: "fa-face-laugh-beam", fact: "Laughter increases oxygen intake and triggers the release of natural pain-relieving endorphins." }
+        ];
+
+        let recoveryChartInstance = null;
+
+        // INIT ON LOAD
+        window.onload = function() {
+            renderDoctorsGrid(appState.doctors);
+            renderPrescriptionHistory();
+            initChart();
+            startTimerCountdown();
+
+            // Trigger cloud fact popup periodically
+            setTimeout(triggerCloudFactPopup, 3000);
+            setInterval(triggerCloudFactPopup, 25000);
+        };
+
+        // CHART.JS INITIALIZATION
+        function initChart() {
+            const ctx = document.getElementById('recoveryChart');
+            if (!ctx) return;
+            
+            recoveryChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Today'],
+                    datasets: [{
+                        label: 'Recovery Index Score (%)',
+                        data: [65, 68, 72, 75, 78, 81, 84],
+                        borderColor: '#0d9488',
+                        backgroundColor: 'rgba(13, 148, 136, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        borderWidth: 3,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#0d9488'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { min: 50, max: 100 }
+                    }
+                }
+            });
+        }
+
+        // CLOUD HEALTH FACT POPUP MANAGER
+        function triggerCloudFactPopup() {
+            const randomFactObj = healthFactsList[Math.floor(Math.random() * healthFactsList.length)];
+            const factBox = document.getElementById('cloudFactBox');
+            const factText = document.getElementById('cloudFactText');
+            const factIcon = document.getElementById('cloudFactIcon');
+            const container = document.getElementById('cloudFactContainer');
+
+            if (!container || !factBox) return;
+
+            factText.innerText = `"${randomFactObj.fact}"`;
+            factIcon.className = `fa-solid ${randomFactObj.icon}`;
+
+            container.classList.remove('hidden');
+            factBox.classList.remove('animate-cloud-popup');
+            void factBox.offsetWidth; // Trigger reflow
+            factBox.classList.add('animate-cloud-popup');
+        }
+
+        function dismissCloudFact() {
+            document.getElementById('cloudFactContainer').classList.add('hidden');
+        }
+
+        // DELAY ALARM BY 10 MINUTES
+        function delayMedicationTimer(mins = 10) {
+            appState.nextMedMins += mins;
+            const timerElem = document.getElementById('dashNextMedTimer');
+            const carePlanTimerElem = document.getElementById('carePlanMinsTimer');
+            
+            if (timerElem) timerElem.innerText = `In ${appState.nextMedMins} mins`;
+            if (carePlanTimerElem) carePlanTimerElem.innerText = appState.nextMedMins;
+            
+            // Add chatbot response confirmation
+            appendChatMessage("system", `⏰ Success! I have delayed your medication alarm by ${mins} minutes. New timer: ${appState.nextMedMins} mins remaining.`);
+            
+            // Show toast notification
+            showToast(`Alarm deferred by +${mins} minutes!`);
+        }
+
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'fixed top-5 left-1/2 transform -translate-x-1/2 bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-2xl z-50 border border-teal-500 animate-bounce';
+            toast.innerHTML = `<i class="fa-solid fa-check-circle text-teal-400 mr-2"></i> ${message}`;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3500);
+        }
+
+        // MINUTE COUNTDOWN TIMER
+        function startTimerCountdown() {
+            setInterval(() => {
+                if (appState.nextMedMins > 1) {
+                    appState.nextMedMins--;
+                    const timerElem = document.getElementById('dashNextMedTimer');
+                    const carePlanTimerElem = document.getElementById('carePlanMinsTimer');
+                    if (timerElem) timerElem.innerText = `In ${appState.nextMedMins} mins`;
+                    if (carePlanTimerElem) carePlanTimerElem.innerText = appState.nextMedMins;
+                }
+            }, 60000);
+        }
+
+        // SWITCH VIEWING PERSPECTIVE (PATIENT VS DOCTOR PORTAL)
+        function setPerspective(mode) {
+            appState.perspective = mode;
+            const patientSidebar = document.getElementById('patient-sidebar');
+            const doctorSidebar = document.getElementById('doctor-sidebar');
+            const btnPatient = document.getElementById('btn-mode-patient');
+            const btnDoctor = document.getElementById('btn-mode-doctor');
+            const profileName = document.getElementById('profileName');
+            const profileRole = document.getElementById('profileRole');
+            const checkInBtn = document.getElementById('patientCheckInBtn');
+
+            if (mode === 'doctor') {
+                patientSidebar.classList.add('hidden');
+                doctorSidebar.classList.remove('hidden');
+                if (checkInBtn) checkInBtn.classList.add('hidden');
+                
+                btnDoctor.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 bg-slate-900 text-teal-400 shadow-sm";
+                btnPatient.className = "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-teal-600 transition flex items-center gap-1.5";
+
+                profileName.innerText = "Dr. Rajesh Sharma";
+                profileRole.innerText = "Attending Cardiologist • OPD 304";
+                document.getElementById('avatarImage').src = "https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&q=80&w=120";
+
+                switchDoctorTab('doc-tab-queue');
+            } else {
+                doctorSidebar.classList.add('hidden');
+                patientSidebar.classList.remove('hidden');
+                if (checkInBtn) checkInBtn.classList.remove('hidden');
+
+                btnPatient.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 bg-white dark:bg-slate-800 text-teal-600 dark:text-teal-400 shadow-sm";
+                btnDoctor.className = "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-teal-600 transition flex items-center gap-1.5";
+
+                profileName.innerText = "Sarah Jenkins";
+                profileRole.innerText = "Patient • ID #CO-89421";
+                document.getElementById('avatarImage').src = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=120";
+
+                switchTab('tab-dashboard');
+            }
+        }
+
+        // PATIENT NAVIGATION TABS
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.doc-tab-content').forEach(el => el.classList.add('hidden'));
+            
+            const target = document.getElementById(tabId);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.className = "nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl font-medium text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/50 transition";
+            });
+
+            const activeBtn = document.getElementById(`nav-${tabId}`);
+            if (activeBtn) {
+                activeBtn.className = "nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl font-medium text-sm transition bg-teal-50 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300";
+            }
+        }
+
+        // DOCTOR NAVIGATION TABS
+        function switchDoctorTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.doc-tab-content').forEach(el => el.classList.add('hidden'));
+            
+            const target = document.getElementById(tabId);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.doc-nav-btn').forEach(btn => {
+                btn.className = "doc-nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl font-medium text-sm text-slate-300 hover:bg-slate-800 transition";
+            });
+
+            const activeBtn = document.getElementById(`doc-nav-${tabId.replace('doc-tab-', '')}`);
+            if (activeBtn) {
+                activeBtn.className = "doc-nav-btn w-full flex items-center space-x-3 px-3.5 py-2.5 rounded-xl font-medium text-sm bg-teal-500/20 text-teal-300 border border-teal-500/30";
+            }
+        }
+
+        // DOCTOR DIRECTORY RENDER & FILTERS
+        function renderDoctorsGrid(doctorsList) {
+            const grid = document.getElementById('doctorsGrid');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            doctorsList.forEach(doc => {
+                const card = document.createElement('div');
+                card.className = "bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between";
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center gap-3.5 mb-3">
+                            <img src="${doc.image}" class="w-14 h-14 rounded-2xl object-cover border-2 border-teal-500" alt="${doc.name}">
+                            <div>
+                                <h3 class="font-bold text-slate-800 dark:text-slate-100 text-sm">${doc.name}</h3>
+                                <p class="text-xs text-teal-600 dark:text-teal-400 font-semibold">${doc.specialty}</p>
+                                <span class="text-[10px] bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-md mt-1 inline-block">${doc.gender}</span>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2 bg-slate-50 dark:bg-slate-900/60 p-3 rounded-xl border border-slate-100 dark:border-slate-700 text-xs my-3">
+                            <div class="flex justify-between text-slate-600 dark:text-slate-300">
+                                <span><i class="fa-solid fa-clock text-amber-500 mr-1.5"></i> OPD Schedule:</span>
+                                <span class="font-semibold">${doc.opd}</span>
+                            </div>
+                            <div class="flex justify-between text-slate-600 dark:text-slate-300">
+                                <span><i class="fa-solid fa-user-nurse text-blue-500 mr-1.5"></i> Surgery Block:</span>
+                                <span class="font-semibold">${doc.surgery}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 flex items-center justify-between border-t border-slate-100 dark:border-slate-700">
+                        <span class="text-xs text-slate-500">Live Token: <strong class="text-teal-600">#${doc.token}</strong></span>
+                        <button onclick="bookDoctorToken('${doc.name}')" class="bg-teal-600 hover:bg-teal-700 text-white font-bold px-3.5 py-1.5 rounded-xl text-xs transition">
+                            Book OPD Token
+                        </button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function filterDoctors(gender) {
+            document.querySelectorAll('.doc-filter-btn').forEach(btn => {
+                btn.className = "doc-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200";
+            });
+            event.target.className = "doc-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-teal-600 text-white shadow-sm";
+
+            if (gender === 'all') {
+                renderDoctorsGrid(appState.doctors);
+            } else {
+                const filtered = appState.doctors.filter(d => d.gender === gender);
+                renderDoctorsGrid(filtered);
+            }
+        }
+
+        function searchDoctors() {
+            const query = document.getElementById('doctorSearch').value.toLowerCase();
+            const filtered = appState.doctors.filter(d => 
+                d.name.toLowerCase().includes(query) || d.specialty.toLowerCase().includes(query)
+            );
+            renderDoctorsGrid(filtered);
+        }
+
+        function bookDoctorToken(docName) {
+            alert(`Success! Token #A-25 generated for ${docName}. You are placed in the live queue.`);
+        }
+
+        // PRESCRIPTION AI SIMULATOR
+        function triggerFileInput() {
+            document.getElementById('prescriptionFileInput').click();
+        }
+
+        function handlePrescriptionUpload(e) {
+            simulateScan('cardiac');
+        }
+
+        function simulateScan(type) {
+            const loader = document.getElementById('scanLoader');
+            loader.classList.remove('hidden');
+
+            setTimeout(() => {
+                loader.classList.add('hidden');
+                let newRx = {};
+                if (type === 'cardiac') {
+                    newRx = { id: Date.now(), doctor: "Dr. Rajesh Sharma", date: "Just Now", med: "Ramipril 5mg", freq: "Once Daily (After Breakfast)", status: "Active (AI Processed)" };
+                } else {
+                    newRx = { id: Date.now(), doctor: "Dr. Ananya Roy", date: "Just Now", med: "Calcium + D3 500mg", freq: "After Lunch", status: "Active (AI Processed)" };
+                }
+                appState.prescriptions.unshift(newRx);
+                renderPrescriptionHistory();
+                showToast("Prescription digitized and added to care plan!");
+            }, 1500);
+        }
+
+        function renderPrescriptionHistory() {
+            const list = document.getElementById('prescriptionHistoryList');
+            if (!list) return;
+            list.innerHTML = '';
+
+            appState.prescriptions.forEach(rx => {
+                const item = document.createElement('div');
+                item.className = "p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 flex items-center justify-between";
+                item.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-teal-100 text-teal-600 flex items-center justify-center font-bold">
+                            <i class="fa-solid fa-file-medical text-lg"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-bold text-slate-800 dark:text-slate-200">${rx.med}</p>
+                            <p class="text-[11px] text-slate-500">${rx.freq} • Prescribed by ${rx.doctor}</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[10px] font-extrabold px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-md">${rx.status}</span>
+                        <p class="text-[10px] text-slate-400 mt-1">${rx.date}</p>
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        // CLINICAL PORTAL ACTIONS
+        function advanceDoctorQueue() {
+            appState.currentQueueToken++;
+            document.getElementById('docCurrentToken').innerText = `#A-${appState.currentQueueToken}`;
+            const liveDisplay = document.getElementById('liveTokenDisplay');
+            if (liveDisplay) liveDisplay.innerText = `#A-${appState.currentQueueToken}`;
+
+            if (appState.currentQueueToken === 22) {
+                document.getElementById('docCurrentPatientName').innerText = "Priya Sharma (29F)";
+                const qAhead = document.getElementById('queueAheadText');
+                if (qAhead) qAhead.innerHTML = "<strong>2 patients</strong> ahead (~10 mins wait)";
+            } else if (appState.currentQueueToken === 24) {
+                document.getElementById('docCurrentPatientName').innerText = "Sarah Jenkins (32F)";
+                const qAhead = document.getElementById('queueAheadText');
+                if (qAhead) qAhead.innerHTML = "<strong>It's your turn!</strong> Please enter Room 304.";
+            }
+        }
+
+        function issueDoctorPrescription() {
+            const med = document.getElementById('newMedName').value || "Clopidogrel 75mg";
+            const freq = document.getElementById('newMedFreq').value || "1 Tablet Daily";
+
+            if (med.toLowerCase().includes('penicillin') || med.toLowerCase().includes('aspirin')) {
+                alert("CRITICAL ALLERGY WARNING: Patient has documented severe anaphylactic reaction to Penicillin and Aspirin. Prescription cancelled.");
+                return;
+            }
+
+            appState.prescriptions.unshift({
+                id: Date.now(), doctor: "Dr. Rajesh Sharma", date: "Just Now", med: med, freq: freq, status: "Active (Synced)"
+            });
+            renderPrescriptionHistory();
+            alert(`Prescription for ${med} issued and synced directly to Sarah's app!`);
+        }
+
+        // DAILY CHECK-IN MODAL FUNCTIONS
+        function openCheckInModal() {
+            document.getElementById('checkInModal').classList.remove('hidden');
+        }
+
+        function closeCheckInModal() {
+            document.getElementById('checkInModal').classList.add('hidden');
+        }
+
+        function submitCheckIn(feelingText, color) {
+            closeCheckInModal();
+            const docCheckInElem = document.getElementById('docLatestCheckIn');
+            if (docCheckInElem) docCheckInElem.innerText = `"${feelingText}"`;
+            showToast(`Daily check-in logged: ${feelingText}`);
+        }
+
+        // ALARM MODAL FUNCTIONS
+        function triggerAlarmModal(medName) {
+            document.getElementById('alarmMedName').innerText = medName;
+            document.getElementById('alarmModal').classList.remove('hidden');
+        }
+
+        function closeAlarmModal() {
+            document.getElementById('alarmModal').classList.add('hidden');
+        }
+
+        function confirmDoseTaken() {
+            closeAlarmModal();
+            showToast("Dose marked as completed! Recovery score updated.");
+        }
+
+        // AI CHATBOT FUNCTIONALITY
+        function toggleAiChat() {
+            const chatDrawer = document.getElementById('aiChatDrawer');
+            if (chatDrawer.classList.contains('hidden')) {
+                chatDrawer.classList.remove('hidden');
+                setTimeout(() => {
+                    chatDrawer.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-4');
+                }, 10);
+            } else {
+                chatDrawer.classList.add('opacity-0', 'pointer-events-none', 'translate-y-4');
+                setTimeout(() => {
+                    chatDrawer.classList.add('hidden');
+                }, 300);
+            }
+        }
+
+        function handleChatKey(e) {
+            if (e.key === 'Enter') sendChatMessage();
+        }
+
+        function sendQuickPrompt(promptText) {
+            document.getElementById('chatInput').value = promptText;
+            sendChatMessage();
+        }
+
+        function sendChatMessage() {
+            const input = document.getElementById('chatInput');
+            const msg = input.value.trim();
+            if (!msg) return;
+
+            appendChatMessage("user", msg);
+            input.value = '';
+
+            setTimeout(() => {
+                let reply = "I'm monitoring your health metrics. Please follow Dr. Rajesh Sharma's diet and exercise recommendations.";
+                const lower = msg.toLowerCase();
+                
+                if (lower.includes('snooze') || lower.includes('delay') || lower.includes('10 min') || lower.includes('later')) {
+                    delayMedicationTimer(10);
+                    return;
+                } else if (lower.includes('next') || lower.includes('medicine')) {
+                    reply = `Your next scheduled dose is Metoprolol 25mg in ${appState.nextMedMins} minutes. Take strictly after dinner.`;
+                } else if (lower.includes('pain') || lower.includes('fever')) {
+                    reply = "If you experience elevated pain or fever, please perform a Daily Check-in or tap the Emergency SOS button immediately.";
+                }
+
+                appendChatMessage("system", reply);
+            }, 800);
+        }
+
+        function appendChatMessage(sender, text) {
+            const container = document.getElementById('chatMessages');
+            const msgDiv = document.createElement('div');
+            
+            if (sender === 'user') {
+                msgDiv.className = "flex items-start justify-end space-x-2";
+                msgDiv.innerHTML = `
+                    <div class="bg-teal-600 text-white p-3 rounded-2xl rounded-tr-none text-xs shadow-sm max-w-[85%] leading-relaxed">
+                        ${text}
+                    </div>
+                `;
+            } else {
+                msgDiv.className = "flex items-start space-x-2";
+                msgDiv.innerHTML = `
+                    <div class="w-6 h-6 rounded-full bg-teal-600 text-white flex items-center justify-center text-[10px] shrink-0 mt-0.5">
+                        <i class="fa-solid fa-robot"></i>
+                    </div>
+                    <div class="bg-white dark:bg-slate-800 p-3 rounded-2xl rounded-tl-none border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 shadow-sm max-w-[85%] leading-relaxed">
+                        ${text}
+                    </div>
+                `;
+            }
+
+            container.appendChild(msgDiv);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // DARK MODE TOGGLE
+        function toggleDarkMode() {
+            document.documentElement.classList.toggle('dark');
+            const icon = document.getElementById('theme-icon');
+            if (document.documentElement.classList.contains('dark')) {
+                icon.className = "fa-solid fa-sun text-lg text-amber-400";
+            } else {
+                icon.className = "fa-solid fa-moon text-lg text-slate-600";
+            }
+        }
+
+        function triggerEmergencySOS() {
+            alert("EMERGENCY ALERT BROADCAST: Triage team and emergency contacts notified. Immediate location ping shared.");
+        }
+
+        function confirmFollowup() {
+            showToast("Follow-up appointment on Nov 14 confirmed!");
+        }
+    </script>
+</body>
+</html>
